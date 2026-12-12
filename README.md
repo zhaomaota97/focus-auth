@@ -59,6 +59,28 @@ LOGTO_ADMIN_BASICAUTH=admin:$$apr1$$....
 
 所有应用共享同一个 `auth.focus.beer`，用户在一处登录，其余应用走 SSO 静默续期。
 
+## 短信（阿里云号码认证服务 · 短信认证）
+
+本账号用的是**号码认证服务（dypnsapi）的 `SendSmsVerifyCode`**，不是短信服务（dysmsapi）：
+后者个人账号要先过「资质」审核 + 申请签名模板，前者用**系统赠送签名 `恒创联众` + 赠送模板 `100001`** 即可发。
+
+但 Logto 内置的「阿里云短信」连接器只支持 dysmsapi，所以加了一个中转：
+
+```
+Logto（Connector: SMS → HTTP）──POST /send──► sms-bridge ──SendSmsVerifyCode──► 阿里云
+                                              (python:3.12-alpine, 内网, 96MB 上限)
+```
+
+- 代码：`bridge/sms_bridge.py`，由流水线随 compose 一起上传（`extra_files` 输入）并挂载进容器
+- Logto 连接器配置（控制台 → Connectors → SMS → HTTP）：
+  | 字段 | 值 |
+  |---|---|
+  | Endpoint | `http://sms-bridge:8080/send` |
+  | Authorization | `Bearer <服务器 .env 里的 BRIDGE_TOKEN>` |
+- bridge 环境变量：`ALIYUN_AK_ID` / `ALIYUN_AK_SECRET` / `ALIYUN_SMS_SIGN` / `ALIYUN_SMS_TEMPLATE` / `BRIDGE_TOKEN`，全部来自 `.env`
+- 自检：`curl http://172.20.0.4:8080/healthz`（容器 IP 会变，用 `docker inspect sms-bridge` 查）
+- **注意**：验证码的生成/校验由 Logto 负责，bridge 只是把 Logto 给的 code 透传给阿里云（`TemplateParam={"code":...,"min":"5"}`）
+
 ## 运维
 
 ```bash
