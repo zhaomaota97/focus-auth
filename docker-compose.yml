@@ -56,6 +56,7 @@ services:
       - "traefik.http.routers.logto.entrypoints=websecure"
       - "traefik.http.routers.logto.tls.certresolver=le"
       - "traefik.http.routers.logto.tls.domains[0].main=auth.focus.beer"
+      - "traefik.http.routers.logto.service=logto"
       - "traefik.http.services.logto.loadbalancer.server.port=3001"
 
       # ---- 管理台（多一层 basic auth，防止外人先注册成管理员）----
@@ -63,6 +64,7 @@ services:
       - "traefik.http.routers.logto-admin.entrypoints=websecure"
       - "traefik.http.routers.logto-admin.tls.certresolver=le"
       - "traefik.http.routers.logto-admin.tls.domains[0].main=admin.auth.focus.beer"
+      - "traefik.http.routers.logto-admin.service=logto-admin"
       - "traefik.http.routers.logto-admin.middlewares=logto-admin-auth"
       - "traefik.http.middlewares.logto-admin-auth.basicauth.users=${LOGTO_ADMIN_BASICAUTH}"
       - "traefik.http.services.logto-admin.loadbalancer.server.port=3002"
