@@ -83,13 +83,20 @@ def send_code(phone: str, code: str) -> tuple[int, dict]:
     if not AK_ID or not AK_SECRET:
         return 500, {"ok": False, "error": "服务端缺少 ALIYUN_AK_ID / ALIYUN_AK_SECRET"}
 
+    # Logto 可能传 +8618772851729 / 8618772851729 / 带空格分隔，统一成大陆 11 位
+    normalized = "".join(ch for ch in phone if ch.isdigit())
+    if len(normalized) > 11 and normalized.startswith("86"):
+        normalized = normalized[2:]
+    if len(normalized) != 11 or not normalized.startswith("1"):
+        return 400, {"ok": False, "error": f"手机号格式不支持: {phone}"}
+
     template_param = json.dumps(
         {"code": code, "min": CODE_TTL_MINUTES}, ensure_ascii=False
     )
     result = aliyun_call(
         "SendSmsVerifyCode",
         {
-            "PhoneNumber": phone,
+            "PhoneNumber": normalized,
             "SignName": SIGN_NAME,
             "TemplateCode": TEMPLATE_CODE,
             "TemplateParam": template_param,
@@ -97,7 +104,7 @@ def send_code(phone: str, code: str) -> tuple[int, dict]:
     )
     code_ok = result.get("Code") == "OK" and result.get("Success") is True
     print(
-        f"[send] phone={phone[-4:].rjust(4, '*')} "
+        f"[send] phone_raw={phone} normalized={normalized} "
         f"aliyun_code={result.get('Code')} msg={result.get('Message')}",
         flush=True,
     )
