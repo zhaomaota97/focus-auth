@@ -71,6 +71,33 @@ services:
       - "traefik.http.middlewares.logto-admin-auth.basicauth.users=${LOGTO_ADMIN_BASICAUTH}"
       - "traefik.http.services.logto-admin.loadbalancer.server.port=3002"
 
+  # Logto 内置的阿里云连接器走 dysmsapi（要资质+自建签名模板），
+  # 本账号用的是号码认证服务 SendSmsVerifyCode，所以用 HTTP 短信连接器中转到这里。
+  sms-bridge:
+    image: python:3.12-alpine
+    container_name: sms-bridge
+    restart: unless-stopped
+    command: ["python3", "/app/sms_bridge.py"]
+    environment:
+      ALIYUN_AK_ID: ${ALIYUN_AK_ID}
+      ALIYUN_AK_SECRET: ${ALIYUN_AK_SECRET}
+      ALIYUN_SMS_SIGN: ${ALIYUN_SMS_SIGN:-恒创联众}
+      ALIYUN_SMS_TEMPLATE: ${ALIYUN_SMS_TEMPLATE:-100001}
+      BRIDGE_TOKEN: ${BRIDGE_TOKEN}
+      CODE_TTL_MINUTES: "5"
+      TZ: Asia/Shanghai
+    volumes:
+      - ./bridge/sms_bridge.py:/app/sms_bridge.py:ro
+    mem_limit: 96m
+    healthcheck:
+      test: ["CMD", "python3", "-c", "import urllib.request;urllib.request.urlopen('http://127.0.0.1:8080/healthz')"]
+      interval: 30s
+      timeout: 3s
+      start_period: 5s
+      retries: 3
+    networks:
+      - internal
+
 volumes:
   logto-pg-data:
 

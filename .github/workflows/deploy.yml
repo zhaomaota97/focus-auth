@@ -14,5 +14,6 @@ jobs:
       domain: auth.focus.beer
       type: compose
       compose_file: docker-compose.yml
+      extra_files: bridge/sms_bridge.py
       health_path: /api/status
     secrets: inherit
