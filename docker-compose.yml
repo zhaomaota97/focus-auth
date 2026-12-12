@@ -1,0 +1,76 @@
+# focus-auth —— Logto 统一账号系统
+#
+# 部署方式：推 main → focus-infra 流水线（type: compose）
+#   - 镜像在 GitHub runner 上从 Docker Hub 拉齐，整体传到服务器（服务器连不上 Hub）
+#   - 服务器侧 /srv/stack/focus-auth/.env 提供 LOGTO_PG_PASSWORD / LOGTO_ADMIN_BASICAUTH
+#
+# 对外：
+#   https://auth.focus.beer        → Logto 核心（OIDC，给各应用登录用）
+#   https://admin.auth.focus.beer  → 管理台（额外一层 basic auth）
+services:
+  logto-postgres:
+    image: postgres:16-alpine
+    container_name: logto-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: logto
+      POSTGRES_USER: logto
+      POSTGRES_PASSWORD: ${LOGTO_PG_PASSWORD}
+      TZ: Asia/Shanghai
+    volumes:
+      - logto-pg-data:/var/lib/postgresql/data
+    mem_limit: 384m
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U logto -d logto"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+    networks:
+      - internal
+
+  logto:
+    image: svhd/logto:1.47.0
+    container_name: logto
+    restart: unless-stopped
+    depends_on:
+      logto-postgres:
+        condition: service_healthy
+    # 官方约定的启动方式：先跑迁移 + 初始化，再启动服务
+    entrypoint: ["sh", "-c", "npm run cli db seed -- --swe && npm start"]
+    environment:
+      TRUST_PROXY: "1"
+      DB_URL: postgres://logto:${LOGTO_PG_PASSWORD}@logto-postgres:5432/logto
+      ENDPOINT: https://auth.focus.beer
+      ADMIN_ENDPOINT: https://admin.auth.focus.beer
+      TZ: Asia/Shanghai
+    mem_limit: 1024m
+    networks:
+      - internal
+      - edge
+    labels:
+      - "traefik.enable=true"
+      - "traefik.docker.network=edge"
+
+      # ---- 用户侧（OIDC 发牌）----
+      - "traefik.http.routers.logto.rule=Host(`auth.focus.beer`)"
+      - "traefik.http.routers.logto.entrypoints=websecure"
+      - "traefik.http.routers.logto.tls.certresolver=le"
+      - "traefik.http.routers.logto.tls.domains[0].main=auth.focus.beer"
+      - "traefik.http.services.logto.loadbalancer.server.port=3001"
+
+      # ---- 管理台（多一层 basic auth，防止外人先注册成管理员）----
+      - "traefik.http.routers.logto-admin.rule=Host(`admin.auth.focus.beer`)"
+      - "traefik.http.routers.logto-admin.entrypoints=websecure"
+      - "traefik.http.routers.logto-admin.tls.certresolver=le"
+      - "traefik.http.routers.logto-admin.tls.domains[0].main=admin.auth.focus.beer"
+      - "traefik.http.routers.logto-admin.middlewares=logto-admin-auth"
+      - "traefik.http.middlewares.logto-admin-auth.basicauth.users=${LOGTO_ADMIN_BASICAUTH}"
+      - "traefik.http.services.logto-admin.loadbalancer.server.port=3002"
+
+volumes:
+  logto-pg-data:
+
+networks:
+  internal:
+  edge:
+    external: true

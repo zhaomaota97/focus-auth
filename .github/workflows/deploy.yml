@@ -1,0 +1,18 @@
+name: deploy
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+# 统一部署流程（focus-infra）；本仓库是多容器栈，走 type: compose
+jobs:
+  deploy:
+    uses: zhaomaota97/focus-infra/.github/workflows/deploy-app.yml@v1
+    with:
+      app: focus-auth
+      domain: auth.focus.beer
+      type: compose
+      compose_file: docker-compose.yml
+      health_path: /api/status
+    secrets: inherit
