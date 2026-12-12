@@ -61,13 +61,24 @@ services:
       - "traefik.http.routers.logto.service=logto"
       - "traefik.http.services.logto.loadbalancer.server.port=3001"
 
-      # ---- 管理台（多一层 basic auth，防止外人先注册成管理员）----
+      # ---- 管理台 ----
+      # /oidc 和 /api 必须豁免 basic auth：浏览器/客户端会把 Authorization: Basic 当成
+      # OIDC 的 client_secret_basic，导致 "client authentication must only be provided
+      # using one mechanism" 或 client_id mismatch。管理台 UI 本身仍受 basic auth 保护。
+      - "traefik.http.routers.logto-admin-oidc.rule=Host(`admin.auth.focus.beer`) && (PathPrefix(`/oidc`) || PathPrefix(`/api`))"
+      - "traefik.http.routers.logto-admin-oidc.entrypoints=websecure"
+      - "traefik.http.routers.logto-admin-oidc.tls.certresolver=le"
+      - "traefik.http.routers.logto-admin-oidc.tls.domains[0].main=admin.auth.focus.beer"
+      - "traefik.http.routers.logto-admin-oidc.service=logto-admin"
+      - "traefik.http.routers.logto-admin-oidc.priority=100"
+
       - "traefik.http.routers.logto-admin.rule=Host(`admin.auth.focus.beer`)"
       - "traefik.http.routers.logto-admin.entrypoints=websecure"
       - "traefik.http.routers.logto-admin.tls.certresolver=le"
       - "traefik.http.routers.logto-admin.tls.domains[0].main=admin.auth.focus.beer"
       - "traefik.http.routers.logto-admin.service=logto-admin"
       - "traefik.http.routers.logto-admin.middlewares=logto-admin-auth"
+      - "traefik.http.routers.logto-admin.priority=10"
       - "traefik.http.middlewares.logto-admin-auth.basicauth.users=${LOGTO_ADMIN_BASICAUTH}"
       - "traefik.http.services.logto-admin.loadbalancer.server.port=3002"
 
