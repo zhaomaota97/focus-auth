@@ -43,7 +43,7 @@ def sign(params: dict, secret: str) -> str:
     canonical = "&".join(
         f"{percent_encode(k)}={percent_encode(v)}" for k, v in sorted(params.items())
     )
-    string_to_sign = f"GET&%2F&{percent_encode(canonical)}"
+    string_to_sign = f"POST&%2F&{percent_encode(canonical)}"
     digest = hmac.new(
         f"{secret}&".encode("utf-8"), string_to_sign.encode("utf-8"), hashlib.sha1
     ).digest()
@@ -99,30 +99,38 @@ def main() -> int:
         "Version": "2017-05-25",
     }
     params["Signature"] = sign(params, ak_secret)
-
-    url = ENDPOINT + "?" + "&".join(
+    body = "&".join(
         f"{percent_encode(k)}={percent_encode(v)}" for k, v in params.items()
-    )
+    ).encode("utf-8")
 
     print("手机号   :", phone)
     print("签名     :", sign_name)
     print("模板     :", template)
     print("验证码   :", code)
     if dry_run:
-        print("\n[dry-run] 请求 URL（不含 AK Secret）:")
-        print(url.replace(ak_secret, "***"))
+        print("\n[dry-run] POST body（不含 AK Secret，签名已按 POST 计算）:")
+        print(body.decode("utf-8"))
         return 0
 
     print("\n正在发送…")
+    request = urllib.request.Request(  # noqa: S310
+        ENDPOINT,
+        data=body,
+        headers={"Content-Type": "application/x-www-form-urlencoded"},
+        method="POST",
+    )
     try:
-        with urllib.request.urlopen(url, timeout=15) as resp:  # noqa: S310
-            body = resp.read().decode("utf-8")
+        with urllib.request.urlopen(request, timeout=15) as resp:  # noqa: S310
+            response_body = resp.read().decode("utf-8")
+    except urllib.error.HTTPError as error:
+        # 阿里云把业务错误也放在 4xx 的 body 里，照样解析
+        response_body = error.read().decode("utf-8")
     except Exception as error:  # noqa: BLE001
         print("请求失败:", error)
         return 1
 
-    print("响应:", body)
-    data = json.loads(body)
+    print("响应:", response_body)
+    data = json.loads(response_body)
     if data.get("Code") == "OK":
         print("\n✅ 发送成功，请检查手机")
         print("   BizId:", data.get("BizId"))
