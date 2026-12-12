@@ -2,7 +2,7 @@
 #
 # 部署方式：推 main → focus-infra 流水线（type: compose）
 #   - 镜像在 GitHub runner 上从 Docker Hub 拉齐，整体传到服务器（服务器连不上 Hub）
-#   - 服务器侧 /srv/stack/focus-auth/.env 提供 LOGTO_PG_PASSWORD / LOGTO_ADMIN_BASICAUTH
+#   - 服务器侧 /srv/stack/focus-auth/.env 提供 LOGTO_PG_PASSWORD 与短信相关变量
 #
 # 对外：
 #   https://auth.focus.beer        → Logto 核心（OIDC，给各应用登录用）
@@ -62,28 +62,15 @@ services:
       - "traefik.http.services.logto.loadbalancer.server.port=3001"
 
       # ---- 管理台 ----
-      # /oidc 和 /api 必须豁免 basic auth：浏览器/客户端会把 Authorization: Basic 当成
-      # OIDC 的 client_secret_basic，导致 "client authentication must only be provided
-      # using one mechanism" 或 client_id mismatch。管理台 UI 本身仍受 basic auth 保护。
-      - "traefik.http.routers.logto-admin-oidc.rule=Host(`admin.auth.focus.beer`) && (PathPrefix(`/oidc`) || PathPrefix(`/api`))"
-      - "traefik.http.routers.logto-admin-oidc.entrypoints=websecure"
-      - "traefik.http.routers.logto-admin-oidc.tls.certresolver=le"
-      - "traefik.http.routers.logto-admin-oidc.tls.domains[0].main=admin.auth.focus.beer"
-      - "traefik.http.routers.logto-admin-oidc.service=logto-admin"
-      - "traefik.http.routers.logto-admin-oidc.priority=100"
-      # 浏览器会把 basic auth 的 Authorization 头自动带到同源所有请求，
-      # Logto 会把它当成 client_secret_basic 导致 OIDC 失败，所以这里剥掉。
-      - "traefik.http.routers.logto-admin-oidc.middlewares=logto-admin-strip"
-      - "traefik.http.middlewares.logto-admin-strip.headers.customrequestheaders.Authorization="
-
+      # 只保留一条路由，不做 basic auth：HTTP basic auth 与同源的 OIDC 冲突
+      # （浏览器会把 Basic 凭据自动带到 /oidc/token，被 Logto 当成 client_secret_basic；
+      #  而如果在 Traefik 上剥掉 Authorization，又会连带剥掉控制台自己的 Bearer 令牌）。
+      # 管理台的准入口径 = Logto 管理员账号（admin）。
       - "traefik.http.routers.logto-admin.rule=Host(`admin.auth.focus.beer`)"
       - "traefik.http.routers.logto-admin.entrypoints=websecure"
       - "traefik.http.routers.logto-admin.tls.certresolver=le"
       - "traefik.http.routers.logto-admin.tls.domains[0].main=admin.auth.focus.beer"
       - "traefik.http.routers.logto-admin.service=logto-admin"
-      - "traefik.http.routers.logto-admin.middlewares=logto-admin-auth"
-      - "traefik.http.routers.logto-admin.priority=10"
-      - "traefik.http.middlewares.logto-admin-auth.basicauth.users=${LOGTO_ADMIN_BASICAUTH}"
       - "traefik.http.services.logto-admin.loadbalancer.server.port=3002"
 
   # Logto 内置的阿里云连接器走 dysmsapi（要资质+自建签名模板），
