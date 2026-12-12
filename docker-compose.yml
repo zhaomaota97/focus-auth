@@ -38,7 +38,9 @@ services:
     # 官方约定的启动方式：先跑迁移 + 初始化，再启动服务
     entrypoint: ["sh", "-c", "npm run cli db seed -- --swe && npm start"]
     environment:
-      TRUST_PROXY: "1"
+      # 注意：v1.47 的变量名是 TRUST_PROXY_HEADER（旧版的 TRUST_PROXY 已不生效）。
+      # 不开它，Koa 不信任 X-Forwarded-Proto，OIDC 发现文档里的端点会变成 http://
+      TRUST_PROXY_HEADER: "1"
       DB_URL: postgres://logto:${LOGTO_PG_PASSWORD}@logto-postgres:5432/logto
       ENDPOINT: https://auth.focus.beer
       ADMIN_ENDPOINT: https://admin.auth.focus.beer
