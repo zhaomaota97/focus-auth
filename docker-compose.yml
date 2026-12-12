@@ -71,6 +71,10 @@ services:
       - "traefik.http.routers.logto-admin-oidc.tls.domains[0].main=admin.auth.focus.beer"
       - "traefik.http.routers.logto-admin-oidc.service=logto-admin"
       - "traefik.http.routers.logto-admin-oidc.priority=100"
+      # 浏览器会把 basic auth 的 Authorization 头自动带到同源所有请求，
+      # Logto 会把它当成 client_secret_basic 导致 OIDC 失败，所以这里剥掉。
+      - "traefik.http.routers.logto-admin-oidc.middlewares=logto-admin-strip"
+      - "traefik.http.middlewares.logto-admin-strip.headers.customrequestheaders.Authorization="
 
       - "traefik.http.routers.logto-admin.rule=Host(`admin.auth.focus.beer`)"
       - "traefik.http.routers.logto-admin.entrypoints=websecure"
