@@ -3,7 +3,7 @@
 统一账号系统，基于 [Logto](https://logto.io)（开源 OIDC 身份提供商）。给 focus.beer 下的 Web / Android / Windows 应用提供**同一套账号**，支持手机号短信验证码注册登录。
 
 - 用户侧：<https://auth.focus.beer>（OIDC 发牌）
-- 管理台：<https://admin.auth.focus.beer>（额外一层 basic auth，凭据在服务器 `.env`）
+- 管理台：<https://admin.auth.focus.beer>（登录账号见下方「管理台凭据」）
 
 ## 架构
 
@@ -13,12 +13,25 @@
    ▼
 Traefik ──► auth.focus.beer  ──► logto:3001
                              └─► logto-postgres:5432（数据卷 logto-pg-data）
-admin.auth.focus.beer ──► logto:3002（+ basic auth）
+admin.auth.focus.beer ──► logto:3002（Logto 管理台）
 ```
 
 - 镜像：`svhd/logto:1.47.0` + `postgres:16-alpine`
 - 部署：推 `main` → `focus-infra` 流水线（`type: compose`）。镜像在 GitHub runner 上拉齐后整体传到服务器，**服务器不访问 Docker Hub**
 - 密钥：只在服务器 `/srv/stack/focus-auth/.env`（600），仓库里没有
+
+## 管理台凭据
+
+| 项 | 值 |
+|---|---|
+| 地址 | <https://admin.auth.focus.beer> |
+| 用户名 | `admin` |
+| 密码 | 由用户持有（见 `服务器运维手册.md §9`） |
+
+> **不要**再给管理台加 HTTP basic auth。它和同源的 OIDC 冲突：浏览器会把 `Authorization: Basic`
+> 自动带到 `/oidc/token`，被 Logto 当成 `client_secret_basic`，导致 `client_id mismatch` 或
+> `client authentication must only be provided using one mechanism`；而在 Traefik 上剥掉该头又会
+> 连带剥掉控制台自己的 `Bearer` 令牌（页面显示 Unauthorized）。已在 2026-12-13 移除。
 
 ## 服务器侧环境变量
 
@@ -26,17 +39,19 @@ admin.auth.focus.beer ──► logto:3002（+ basic auth）
 
 ```ini
 LOGTO_PG_PASSWORD=<数据库口令>
-# htpasswd(apr1) 格式，$ 在 .env 里要写成 $$
-LOGTO_ADMIN_BASICAUTH=admin:$$apr1$$....
+ALIYUN_AK_ID=<阿里云短信 AccessKey ID>
+ALIYUN_AK_SECRET=<阿里云短信 AccessKey Secret>
+ALIYUN_SMS_SIGN=恒创联众
+ALIYUN_SMS_TEMPLATE=100001
+BRIDGE_TOKEN=<sms-bridge 的 Bearer 令牌>
 ```
 
-改完 `.env` 后重跑一次 workflow 让容器重建生效。
+改完 `.env` 后重跑一次 workflow 让容器重建生效（compose 模式已改为 `--force-recreate`）。
 
-## 首次初始化（只有一次）
+## 首次初始化（已完成，此处留档）
 
-1. 打开 <https://admin.auth.focus.beer>，先过 basic auth（凭据见 `.env` 里 `LOGTO_ADMIN_BASICAUTH` 对应的原始密码）。
-2. 用你的邮箱注册 Logto 管理员账号（第一个注册的用户成为管理员）。
-3. 进入 **Applications**，按端各建一个应用，拿到 `App ID` / `App Secret`：
+1. 打开 <https://admin.auth.focus.beer>，第一个注册的用户即超级管理员（当前为 `admin`）。
+2. 进入 **Applications**，按端各建一个应用，拿到 `App ID` / `App Secret`：
    - Web SPA：Type 选 `Traditional Web` 或 `Single Page App`，Redirect URI 填 `https://<你的域名>/callback`
    - Android：Type 选 `Native`，Redirect URI 填 `io.logto.android://callback` 这类自定义 scheme
    - Windows 桌面：Type 选 `Native`，Redirect URI 填 `http://localhost:<随机端口>/callback`（系统浏览器 + 回环地址，PKCE）
@@ -96,5 +111,6 @@ docker compose -p focus-auth logs -f logto-postgres
 
 ## 注意
 
-- 管理台必须先过 basic auth 再能访问，否则任何人都可能抢先注册成管理员。上线后确认一次。
+- 管理台已存在管理员账号（`admin`），不存在"被抢先注册"的风险；但控制台是对公网开放的，
+  如果担心爆破，可在 Traefik 上给 `admin.auth.focus.beer` 加 IP 白名单（**不要**加 basic auth）。
 - Logto 的短信连接器把 AK 存在自己的数据库里（加密字段），不落仓库。
