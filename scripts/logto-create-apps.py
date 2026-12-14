@@ -2,6 +2,7 @@
 """在 default 租户创建 Web / Android / Windows 三个应用，并打印客户端信息。"""
 
 import json
+import os
 import urllib.error
 import urllib.parse
 import urllib.request

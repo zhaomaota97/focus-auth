@@ -2,6 +2,7 @@
 """在 default 租户上配置 SMS 连接器与登录体验，并回滚 admin 租户的误配置。"""
 
 import json
+import os
 import urllib.error
 import urllib.parse
 import urllib.request
