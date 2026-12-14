@@ -10,7 +10,7 @@ TOKEN_URL = "https://admin.auth.focus.beer/oidc/token"
 API = "https://auth.focus.beer/api"
 RESOURCE = "https://default.logto.app/api"
 CLIENT_ID = "m-default"
-CLIENT_SECRET = "VMCoraQlzByz64snpPGiTLdLBV75YFsA"
+CLIENT_SECRET = os.environ["LOGTO_M_DEFAULT_SECRET"]   # 从环境变量取，勿写死
 
 APPS = [
     {

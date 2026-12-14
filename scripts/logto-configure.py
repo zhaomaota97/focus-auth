@@ -7,7 +7,7 @@ import urllib.parse
 import urllib.request
 
 TOKEN_URL = "https://admin.auth.focus.beer/oidc/token"
-BRIDGE_TOKEN = "073c520134396f3e4bdefa5a096dad0b01a9d44b270167a3"
+BRIDGE_TOKEN = os.environ["BRIDGE_TOKEN"]   # 从环境变量取，勿写死
 
 TENANTS = {
     # 名称: (API 基址, resource, client_id, client_secret)
@@ -15,13 +15,13 @@ TENANTS = {
         "https://auth.focus.beer/api",
         "https://default.logto.app/api",
         "m-default",
-        "VMCoraQlzByz64snpPGiTLdLBV75YFsA",
+        os.environ["LOGTO_M_DEFAULT_SECRET"],
     ),
     "admin": (
         "https://admin.auth.focus.beer/api",
         "https://admin.logto.app/api",
         "m-admin",
-        "Nku5XjTn26BiX3zjkRNSApcUoKYR28oG",
+        os.environ["LOGTO_M_ADMIN_SECRET"],
     ),
 }
 
