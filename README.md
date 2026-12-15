@@ -10,13 +10,13 @@
 </p>
 
 <p align="center">
-  <img alt="logto" src="https://img.shields.io/badge/Logto-1.47.0-6f42c1?logo=logto&logoColor=white" />
-  <img alt="postgres" src="https://img.shields.io/badge/PostgreSQL-16-4169e1?logo=postgresql&logoColor=white" />
-  <img alt="python" src="https://img.shields.io/badge/Python-3.12-3776ab?logo=python&logoColor=white" />
-  <img alt="docker" src="https://img.shields.io/badge/Docker-compose-2496ed?logo=docker&logoColor=white" />
+  <a href="https://github.com/zhaomaota97/focus-auth/actions/workflows/deploy.yml"><img alt="ci" src="https://github.com/zhaomaota97/focus-auth/actions/workflows/deploy.yml/badge.svg?branch=main" /></a>
+  <a href="https://github.com/zhaomaota97/focus-auth/commits/main"><img alt="last commit" src="https://img.shields.io/github/last-commit/zhaomaota97/focus-auth?color=3da639" /></a>
+  <img alt="stack" src="https://img.shields.io/badge/stack-Python%20%2B%20Logto-1f3a5f" />
   <img alt="license" src="https://img.shields.io/badge/license-MIT-3da639" />
-  <img alt="deploy" src="https://img.shields.io/badge/deploy-ACR%20%2B%20Traefik-informational" />
-  <img alt="ecosystem" src="https://img.shields.io/badge/eco-Focus%20Suite-6f42c1" />
+  <img alt="deploy" src="https://img.shields.io/badge/deploy-compose-2496ed" />
+  <a href="https://github.com/zhaomaota97/focus-infra/blob/main/docs/ECOSYSTEM.md"><img alt="ecosystem" src="https://img.shields.io/badge/eco-Focus%20Suite-6f42c1" /></a>
+  <a href="https://github.com/zhaomaota97/focus-auth/stargazers"><img alt="stars" src="https://img.shields.io/github/stars/zhaomaota97/focus-auth?style=social" /></a>
 </p>
 
 > **本仓库是 [Focus 生态](https://github.com/zhaomaota97/focus-infra/blob/main/docs/ECOSYSTEM.md) 的一部分**：
