@@ -38,7 +38,8 @@
 - **阿里云号码认证短信**：走 `dypnsapi.SendSmsVerifyCode`（系统赠送签名 + 赠送模板 `100001`），
   绕开 `dysmsapi` 个人账号必须的「资质审核 + 自建签名 + 自建模板」。
 - **自研短信桥**：`bridge/sms_bridge.py` 只用 Python 标准库（约 180 行），零第三方依赖，容器 96 MB 上限。
-- **两个租户物理隔离**：`default`（用户登录）与 `admin`（控制台账号）各自独立域名、API resource 与 M2M 应用。
+- **两个租户域**：`default`（用户登录）与 `admin`（控制台账号）各自独立的域名、API resource 与 M2M 应用，
+  脚本按租户分别取管理令牌，互不串号。
 - **M2M 管理令牌**：`client_credentials` + `scope=all` 拿 Management API 令牌，脚本化建应用、配连接器。
 - **可复现初始化**：三个脚本覆盖「建应用 / 配连接器 / 配登录方式 / 自测短信」，可重复执行。
 - **不压服务器**：三容器内存上限合计约 1.5 GB；镜像在 CI 侧拉齐，服务器不访问 Docker Hub。
@@ -71,7 +72,7 @@ flowchart LR
 | [caixin-web](https://github.com/zhaomaota97/caixin-web) | 看财新 Web 阅读器 + API | **依赖本仓库**：SPA 公共客户端登录，后端用 JWKS 验签 |
 | [recall-api](https://github.com/zhaomaota97/recall-api) | Recall 后端 | **依赖本仓库**：校验 JWT 后绑定用户数据 |
 | [recall-web](https://github.com/zhaomaota97/recall-web) | Recall 网页端 | **依赖本仓库**：走 SSO 登录拿令牌 |
-| [recall-app](https://github.com/zhaomaota97/recall-app) | Recall App | **依赖本仓库**：与 caixin-app 共用 `focus-android` 应用 |
+| [recall-app](https://github.com/zhaomaota97/recall-app) | Recall App | **依赖本仓库**：Native 客户端 + PKCE，与 caixin-app 走同一租户登录 |
 | [voucherledger](https://github.com/zhaomaota97/voucherledger) | 账账包（代账工作台） | **依赖本仓库**：验签 JWT，注入用户上下文 |
 | [focus-website](https://github.com/zhaomaota97/focus-website) | 官网 / 导航 / 下载页 | `focus-web` 应用的回调包含官网域名，登录后回跳 |
 
